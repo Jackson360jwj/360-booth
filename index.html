@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>360 Booth Green Screen</title>
+<meta name="claude:search" content="A live green screen (chroma key) demo for a 360 video booth: a simulated spinning booth camera is keyed in real time onto a branded background, with sliders for similarity, smoothness and spill, lighting and clothing tests, and uploads for your own clip or background. Below it is a buyer's list, setup steps, a show-day timeline and a troubleshooting table, set on a chroma-green band like a studio backdrop.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday how-to with a working demo: plain, practical, honest about limits
+   IDEA a green-screen studio: the top band is the green backdrop, the demo is the program monitor and keyer panel
+   PICTURE live keyed 9:16 booth video, raw camera inset beside it, the keyer's sliders next to that
+   COLOUR chroma green #00b140 band, white ground, ink #0d1a12, magenta #c8106a accent (green's opposite, as in spill removal)
+   TYPE Archivo 800 + Archivo
+   LAYOUT laptop: title across the band, monitor | raw + readout | controls; phone: title, monitor beside a slim raw column, controls; guide below as heading column + content */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c120f);--ink:light-dark(#0d1a12,#e6eee8);--mut:light-dark(#4a5a50,#a3b5a8);--pan:light-dark(#f1f5f2,#16201a);--line:light-dark(#d5dfd8,#2a372f);--grn:light-dark(#00b140,#0a6a2f);--gink:light-dark(#03200e,#eafff0);--acc:light-dark(#c8106a,#ff5aa0);--card:light-dark(#fff,#0f1612)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,52px)}
+h2{font-size:clamp(24px,3vw,32px)}
+h3{font-size:18px;letter-spacing:-.01em;line-height:1.25}
+p{margin:0 0 12px}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--grn);color:var(--gink)}
+.lede{font-size:17px;max-width:62ch;margin:14px 0 26px}
+.studio{display:grid;gap:20px;grid-template-columns:minmax(0,340px) minmax(0,180px) minmax(0,1fr);align-items:start}
+.mon{margin:0;background:#0a0d0b;border-radius:14px;padding:10px;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.mbar{display:flex;justify-content:space-between;gap:8px;color:#cfe0d4;font-size:13px;padding:0 4px 8px}
+.rec{color:#ff6b6b;font-weight:600}
+canvas{display:block;width:100%;height:auto;border-radius:6px;background:#000}
+#out{aspect-ratio:9/16}
+.side{display:grid;gap:14px}
+.rawbox{margin:0;background:#0a0d0b;border-radius:12px;padding:8px;color:#cfe0d4;font-size:13px}
+.rawbox figcaption{padding:0 2px 6px}
+#raw{aspect-ratio:9/16;cursor:crosshair}
+.readout{font-size:14px;line-height:1.45}
+.readout b{font-size:28px;display:block;letter-spacing:-.02em;white-space:nowrap}
+.sw{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-3px;border:1px solid rgba(0,0,0,.4);margin-right:6px}
+.ctl{background:var(--card);color:var(--ink);border-radius:14px;padding:18px;display:grid;gap:16px}
+.grp{display:grid;gap:6px}
+.grp>span,.lbl{font-weight:600;font-size:15px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.row output{font-variant-numeric:tabular-nums;color:var(--mut);font-size:14px}
+.hint{color:var(--mut);font-size:13px;margin:0}
+input[type=range]{width:100%;height:32px;accent-color:var(--acc);margin:0}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button,.btn{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--pan);color:var(--ink);border-radius:10px;font:600 15px/1 Archivo,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px;position:relative}
+[hidden]{display:none!important}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,.btn:focus-within,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.chks{display:flex;flex-wrap:wrap;gap:4px 18px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--acc);margin:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.try{background:var(--pan);border-radius:10px;padding:12px 14px;font-size:14px}
+.try ul{margin:4px 0 0;padding-left:18px}
+.note{font-size:13px;margin-top:18px;opacity:.85}
+main .sec{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px 48px;padding-block:40px;border-top:1px solid var(--line)}
+main .sec:first-child{border-top:0}
+.sum{color:var(--mut);margin-top:12px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:22px 28px}
+.facts p{margin:4px 0 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:14px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink);padding:8px 10px 8px 0}
+td{border-bottom:1px solid var(--line);padding:12px 10px 12px 0;vertical-align:top}
+td:first-child{font-weight:600}
+.num{white-space:nowrap;text-align:right;padding-right:0}
+th.num{text-align:right}
+tfoot td{border-bottom:0;font-weight:800}
+ol.steps{list-style:none;counter-reset:s;margin:0;padding:0;display:grid;gap:18px}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px}
+ol.steps li::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--grn);color:var(--gink);display:grid;place-items:center;font-weight:800}
+ol.steps p{margin:4px 0 0}
+.tl{display:flex;height:58px;border-radius:10px;overflow:hidden;margin:4px 0 14px}
+.tl div{display:flex;align-items:center;padding:0 12px;color:#fff;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden}
+.leg{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.leg li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:baseline}
+.leg i{width:14px;height:14px;border-radius:3px;display:block;transform:translateY(2px)}
+.leg span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mut)}
+.big{font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:22px 0 6px}
+ul.plain{margin:0;padding-left:20px}
+ul.plain li{margin-bottom:8px}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px}
+@media(max-width:1000px){.studio{grid-template-columns:minmax(0,1fr) minmax(0,170px)}.ctl{grid-column:1/-1}}
+@media(max-width:800px){main .sec{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.studio{grid-template-columns:minmax(0,1fr) minmax(0,112px);gap:12px}.readout b{font-size:22px}.two{grid-template-columns:minmax(0,1fr)}.tl div{font-size:0;padding:0}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0;display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:10px;text-align:left}.stack td::before{content:attr(data-l);color:var(--mut);font-weight:500}.stack tfoot td{grid-template-columns:minmax(0,1fr)}.stack tfoot td::before{display:none}}
+</style>
+</head>
+<body>
+<header class="band hero">
+<div class="wrap">
+<h1>Green screen your 360 booth, live</h1>
+<p class="lede">This demo keys a simulated booth camera in real time, the same way a booth app does. Move the sliders to see what each setting does, then upload a short clip of your own to test it. The setup guide is below.</p>
+<div class="studio">
+  <figure class="mon">
+    <div class="mbar"><span id="srcl">Simulated booth camera</span><span class="rec">Live</span></div>
+    <canvas id="out" aria-label="Keyed booth video with the new background"></canvas>
+  </figure>
+  <div class="side">
+    <figure class="rawbox">
+      <figcaption>Raw camera. Tap it to pick the key colour.</figcaption>
+      <canvas id="raw" aria-label="Raw camera feed with green backdrop"></canvas>
+    </figure>
+    <div class="readout">Keying each frame takes <b id="ms">… ms</b> in this browser. A frame at 30 fps lasts 33 ms, so the swap adds no wait.
+      <p class="hint" style="margin-top:8px;color:inherit;opacity:.85"><span class="sw" id="sw"></span><span id="swl">Key colour</span></p>
+    </div>
+  </div>
+  <div class="ctl">
+    <div class="grp"><span>View</span>
+      <div class="seg" data-g="view"><button data-v="out" aria-pressed="true">Output</button><button data-v="matte" aria-pressed="false">Matte</button><button data-v="raw" aria-pressed="false">Raw</button></div>
+    </div>
+    <div class="two">
+      <label class="grp" for="s-sim"><span class="row"><span class="lbl">Similarity</span><output id="o-sim"></output></span><input type="range" id="s-sim" min="0" max="0.4" step="0.005"><span class="hint">How far from the key colour still counts as background.</span></label>
+      <label class="grp" for="s-smooth"><span class="row"><span class="lbl">Smoothness</span><output id="o-smooth"></output></span><input type="range" id="s-smooth" min="0" max="0.2" step="0.005"><span class="hint">Softens the edge between person and background.</span></label>
+      <label class="grp" for="s-spill"><span class="row"><span class="lbl">Spill reduction</span><output id="o-spill"></output></span><input type="range" id="s-spill" min="0" max="1" step="0.05"><span class="hint">Removes the green rim on hair and shoulders.</span></label>
+      <label class="grp" for="s-speed"><span class="row"><span class="lbl">Spin speed</span><output id="o-speed"></output></span><input type="range" id="s-speed" min="0.1" max="2" step="0.05"><span class="hint">How fast the arm circles.</span></label>
+    </div>
+    <div class="grp"><span>Light on the green</span>
+      <div class="seg" data-g="light"><button data-v="even" aria-pressed="true">Even</button><button data-v="patchy" aria-pressed="false">Patchy, with wrinkles</button></div>
+    </div>
+    <div class="grp"><span>Background</span>
+      <div class="seg" data-g="bg"><button data-v="stage" aria-pressed="true">Expo stage</button><button data-v="dusk" aria-pressed="false">Rooftop at dusk</button><button data-v="brand" aria-pressed="false">Brand wall</button><label class="btn" id="bgbtn">Your image<input type="file" id="bgfile" accept="image/*"></label></div>
+    </div>
+    <div class="chks">
+      <label class="chk"><input type="checkbox" id="c-tie">Guest wears a green tie</label>
+      <label class="chk"><input type="checkbox" id="c-pan" checked>Pan background with the spin</label>
+      <label class="chk"><input type="checkbox" id="c-ov" checked>Brand overlay</label>
+    </div>
+    <div class="seg">
+      <button id="play">Pause</button>
+      <label class="btn">Upload your clip<input type="file" id="clip" accept="video/*"></label>
+      <button id="demo" hidden>Back to demo scene</button>
+      <button id="reset">Reset sliders</button>
+    </div>
+    <div class="try"><strong>Try this</strong>
+      <ul>
+        <li>Switch the light to Patchy: dark blotches appear where the green is in shadow. Raising similarity hides some of them, but the real fix is more light.</li>
+        <li>Turn on the green tie: it disappears along with the backdrop.</li>
+        <li>Set spill reduction to 0: a green rim shows around both guests.</li>
+        <li>Turn off panning: the people turn but the scene doesn't, which looks pasted on.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<p class="note">The guests, the Northwind brand and the backgrounds are drawn samples. Your clip and images stay in your browser and are not uploaded anywhere.</p>
+</div>
+</header>
+
+<main class="band"><div class="wrap">
+
+<section class="sec" id="quality">
+  <div><h2>Yes, the quality is there if the green is lit evenly</h2>
+  <p class="sum">Green screen is the same technique TV weather and films use. At a trade show the software is rarely the limit. Light, camera settings and the enclosure decide how clean it looks. 360 booth apps typically export 1080×1920 vertical video, which is sharp on a phone.</p></div>
+  <div>
+    <div class="facts">
+      <div><h3>Even light on the green</h3><p>Shadows and wrinkles make the green darker and duller, and the keyer reads that as part of a person. This is the most common cause of a bad result.</p></div>
+      <div><h3>Locked exposure and white balance</h3><p>As the arm swings past brighter and darker walls, auto exposure shifts the green's colour and the edges shimmer. Lock both in the app.</p></div>
+      <div><h3>A fast enough shutter</h3><p>Blurred edges are part person, part green. Use 1/120 s or faster at 60 fps. Slow-motion modes need more light for the same reason.</p></div>
+      <div><h3>Nothing green on guests</h3><p>Green ties, scarves, bottles and logo shirts vanish. Keep a neutral jacket handy, and use a blue screen if your brand colour is green.</p></div>
+      <div><h3>Keep the platform in the shot</h3><p>The platform gives feet something to stand on. Without it, guests look like they are floating.</p></div>
+      <div><h3>What still isn't perfect</h3><p>Very fine flyaway hair and sheer veils come out a little soft, and sequins can pick up green reflections. On a phone screen, few people notice.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="buy">
+  <div><h2>What to buy</h2>
+  <p class="sum">Most of the price range comes from the platform and the preview TV. Prices are rough US figures from late 2026, so check them before you buy.</p></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>What to get</th><th class="num">Rough cost</th></tr></thead><tbody id="buyrows"></tbody>
+  <tfoot><tr><td colspan="2">Total, before the app subscription</td><td class="num">$1,700–$6,000</td></tr></tfoot></table></div>
+</section>
+
+<section class="sec" id="setup">
+  <div><h2>Set it up and test it before the show opens</h2>
+  <p class="sum">Allow about two hours the first time, and under an hour once you've done it before. Do a full test run at home or in the office first, in light like the show hall's.</p></div>
+  <ol class="steps" id="steps"></ol>
+</section>
+
+<section class="sec" id="flow">
+  <div><h2>On the show floor, a group goes through about every 45 seconds</h2>
+  <p class="sum">Guests don't wait for the green screen itself. The key happens while recording, and the app finishes the video while they step off.</p></div>
+  <div>
+    <div class="tl" id="tl" role="img" aria-label="Timeline of one group: 15 seconds to step on, 12 seconds spinning, 15 seconds to step off and scan the QR code"></div>
+    <ul class="leg" id="leg"></ul>
+    <p class="big">40–60 groups an hour</p>
+    <p>That's a realistic pace for one attendant, allowing for gaps and guests who want a second spin. Add a second person at peak times to run the queue and the sharing tablet.</p>
+  </div>
+</section>
+
+<section class="sec" id="fix">
+  <div><h2>When the key looks wrong</h2>
+  <p class="sum">Almost every problem shows up during the test run. Fix the light and the camera first, and adjust the sliders last.</p></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>What you see</th><th>Why</th><th>Fix</th></tr></thead><tbody id="fixrows"></tbody></table></div>
+</section>
+
+<section class="sec" id="next">
+  <div><h2>What I can do next</h2></div>
+  <ul class="plain">
+    <li>Design branded backgrounds sized for your booth app: vertical stills, a 360° panorama that pans with the spin, or a looping video.</li>
+    <li>Make a printable load-in checklist and a one-page guide for whoever runs the booth.</li>
+    <li>Compare specific platforms, enclosures and apps once you have a shortlist and a budget.</li>
+    <li>Check a test clip from your own rig: upload it to the demo above, or send it to me, and I'll suggest settings.</li>
+  </ul>
+</section>
+</div></main>
+<footer class="band"><div class="wrap">Touchpix, Snapbar and ChackTok are named as examples, not endorsements; check that the current plan includes green screen for 360 video. Northwind is a made-up sample brand.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+
+/* ---------- guide content ---------- */
+const buy=[
+ ['360 platform','Motorized, 100–115 cm (39–45 in) across for 2–4 guests, adjustable arm, remote speed control, a clearly stated weight limit. Many include a ring light on the arm.','$600–$2,000'],
+ ['Camera','A recent iPhone, or another phone your booth app supports, shooting 1080p at 60 fps. Slow motion needs extra light.','$0–$800'],
+ ['Green screen enclosure','A round or octagonal 360 enclosure about 10–13 ft across and 7–8 ft tall, in wrinkle-resistant fabric, with a flame-retardant certificate. Many convention centers ask for one.','$300–$1,000'],
+ ['Lighting','2–4 LED panels or softboxes at 5600 K aimed at the green, plus the arm’s ring light for faces.','$200–$600'],
+ ['Booth app','A 360 booth app with chroma key (green screen) plus QR, text and email sharing, for example Touchpix, Snapbar or ChackTok.','Monthly plan'],
+ ['Sharing station','A tablet on a floor stand where guests scan the QR code or type in a phone number or email.','$350–$700'],
+ ['Live preview screen','Optional: a 43–55 in TV facing the aisle, fed from the app or a laptop running OBS (free) with a chroma key filter. It draws people in.','$0–$800'],
+ ['Internet','Your own 5G hotspot. Show-floor Wi-Fi is often slow or sold separately.','$100 + data'],
+ ['Small kit','Fabric steamer, gaffer tape, power strip and extension cords, stanchions, spare batteries, lens cloth.','$100–$200']
+];
+$('buyrows').innerHTML=buy.map(r=>`<tr><td data-l="Item">${r[0]}</td><td data-l="What to get">${r[1]}</td><td data-l="Rough cost" class="num">${r[2]}</td></tr>`).join('');
+
+const steps=[
+ ['Book the space and the power','Allow the enclosure’s width plus about 3 ft for the queue and sharing station. Order an outlet from the show if your booth doesn’t include one.'],
+ ['Build the enclosure and steam the fabric','Pull every panel taut. Every wrinkle casts a shadow the keyer has to deal with.'],
+ ['Center and level the platform','Spin the arm once by hand and make sure it clears the walls by at least a foot.'],
+ ['Light the green before the people','Aim the panels at the walls from inside so the green looks equally bright all the way round. Walk the camera around and look for darker patches. Then add the ring light for faces.'],
+ ['Lock the camera','Fix exposure, white balance and focus in the app. Record 1080p at 60 fps with a shutter of 1/120 s or faster.'],
+ ['Set the key','Pick the green with the eyedropper. Raise similarity until the walls disappear, add smoothness until the edges stop looking cut out, then add spill reduction until the green rim is gone. These are the same three sliders as in the demo above.'],
+ ['Load backgrounds and branding','Use vertical 1080×1920 images, a 360° panorama or a looping video. Add your logo overlay and music, and set the length: 8–12 seconds is typical, often with a slow-motion section.'],
+ ['Set up sharing and lead capture','Set up QR code, text or email delivery, with an opt-in to your mailing list if collecting leads is the point of the booth. Test it on your hotspot.'],
+ ['Rehearse','Time one group from stepping on to the video arriving on their phone, and aim for under a minute. Brief whoever runs the booth on the platform’s rider and weight limits and on keeping guests in the center.']
+];
+$('steps').innerHTML=steps.map(s=>`<li><div><h3>${s[0]}</h3><p>${s[1]}</p></div></li>`).join('');
+
+const tl=[['Step on, safety brief',15,'#0a6a2f'],['Spin and record',12,'#c8106a'],['Step off, scan the QR code while the video renders',15,'#34495e']];
+$('tl').innerHTML=tl.map(t=>`<div style="flex:${t[1]};background:${t[2]}">${t[1]} s</div>`).join('');
+$('leg').innerHTML=tl.map(t=>`<li><i style="background:${t[2]}"></i><span>${t[0]}</span><span>${t[1]} s</span></li>`).join('');
+
+const fix=[
+ ['Dark blotches or holes in the background','Shadows or wrinkles make the green too dark','Steam the fabric and add light where it’s dark. Raise similarity a little as a last resort.'],
+ ['Green outline around people','Spill: green light bouncing onto hair and shoulders','Raise spill reduction, keep guests in the center, and add light from behind.'],
+ ['Holes in a person','Green clothing, or shiny items reflecting the walls','Lower similarity and offer a neutral jacket. Switch to a blue screen if your brand colour is green.'],
+ ['Background flickers during the spin','Auto exposure or white balance is changing','Lock exposure and white balance in the app.'],
+ ['Edges smear on fast spins','Motion blur','Use a faster shutter, a slower spin or more light.'],
+ ['Hall ceiling shows at the top','Camera tilted up, or the enclosure walls are too short','Lower the camera’s tilt, use taller walls, or crop the top in the app.'],
+ ['Background looks pasted on','A still image behind a moving camera, or mismatched light','Use a panorama that pans or a video background, and match its light to your lighting.'],
+ ['Videos take a long time to arrive','Venue Wi-Fi','Use your own hotspot and turn on the app’s offline queue.']
+];
+$('fixrows').innerHTML=fix.map(r=>`<tr><td data-l="What you see">${r[0]}</td><td data-l="Why">${r[1]}</td><td data-l="Fix">${r[2]}</td></tr>`).join('');
+
+/* ---------- demo ---------- */
+const W=360,H=640,KEY0=[0,177,64];
+const src=document.createElement('canvas');src.width=W;src.height=H;
+const sx=src.getContext('2d',{willReadFrequently:true});
+const out=$('out');out.width=W;out.height=H;
+const ox=out.getContext('2d',{willReadFrequently:true});
+const raw=$('raw');raw.width=180;raw.height=320;
+const rx=raw.getContext('2d');
+const pano=document.createElement('canvas');
+const px=pano.getContext('2d',{willReadFrequently:true});
+let panoW=2048,panoData=null;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DEF={sim:.12,smooth:.08,spill:.6,speed:.6};
+const st=Object.assign({},DEF,{light:'even',tie:false,pan:true,overlay:true,view:'out',bg:'stage',key:KEY0.slice(),playing:!reduce});
+let theta=.5,video=null,lastT=performance.now(),bgImg=null;
+const ms=[];
+const outImg=ox.createImageData(W,H);
+const rnd=seed=>{let s=seed;return()=>(s=s*16807%2147483647)/2147483647;};
+const F='Archivo, system-ui, sans-serif';
+
+function drawStage(){
+  pano.width=panoW=2048;pano.height=H;const c=px;
+  let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#061226');g.addColorStop(.55,'#0e2f52');g.addColorStop(.6,'#151a22');g.addColorStop(1,'#05070a');
+  c.fillStyle=g;c.fillRect(0,0,panoW,H);
+  c.fillStyle='#2b3340';c.fillRect(0,46,panoW,8);c.fillRect(0,68,panoW,4);
+  c.strokeStyle='#2b3340';c.lineWidth=2;
+  for(let x=0;x<panoW;x+=32){c.beginPath();c.moveTo(x,52);c.lineTo(x+16,70);c.lineTo(x+32,52);c.stroke();}
+  for(let x=0;x<panoW;x+=512){
+    c.fillStyle='#0a0e14';c.fillRect(x+48,102,416,236);
+    const lg=c.createLinearGradient(x+56,110,x+456,330);lg.addColorStop(0,'#00b4d8');lg.addColorStop(1,'#0046a8');
+    c.fillStyle=lg;c.fillRect(x+56,110,400,220);
+    c.fillStyle='rgba(0,0,0,.16)';for(let gx=x+56;gx<x+456;gx+=6)c.fillRect(gx,110,1,220);
+    c.fillStyle='#fff';c.textAlign='center';c.font=`800 54px ${F}`;c.fillText('NORTHWIND',x+256,226);
+    c.font=`600 22px ${F}`;c.fillText('Expo 2027 · Booth 1142',x+256,266);
+  }
+  c.globalCompositeOperation='lighter';
+  for(let x=0;x<panoW;x+=256){
+    const bg=c.createLinearGradient(0,70,0,H*.62);bg.addColorStop(0,'rgba(255,236,200,.2)');bg.addColorStop(1,'rgba(255,236,200,0)');
+    c.fillStyle=bg;c.beginPath();c.moveTo(x+120,70);c.lineTo(x+136,70);c.lineTo(x+210,H*.62);c.lineTo(x+46,H*.62);c.closePath();c.fill();
+  }
+  c.globalCompositeOperation='source-over';
+  for(let x=0;x<panoW;x+=512){const rg=c.createLinearGradient(0,H*.6,0,H);rg.addColorStop(0,'rgba(0,150,210,.3)');rg.addColorStop(1,'rgba(0,150,210,0)');c.fillStyle=rg;c.fillRect(x+56,H*.6,400,H*.4);}
+  c.strokeStyle='rgba(255,255,255,.07)';c.lineWidth=1;
+  for(let y=H*.62;y<H;y+=(y-H*.6)*.3+6){c.beginPath();c.moveTo(0,y);c.lineTo(panoW,y);c.stroke();}
+}
+function drawDusk(){
+  pano.width=panoW=2048;pano.height=H;const c=px,r=rnd(11);
+  const g=c.createLinearGradient(0,0,0,H*.72);g.addColorStop(0,'#1d1b4a');g.addColorStop(.55,'#c4506a');g.addColorStop(1,'#ffb36b');
+  c.fillStyle=g;c.fillRect(0,0,panoW,H);
+  c.fillStyle='#ffe2a8';c.beginPath();c.arc(640,H*.55,46,0,7);c.fill();
+  [['#7a4372',.52,.16,0],['#46285a',.6,.24,0],['#1c1430',.68,.32,1]].forEach(([col,base,v,win])=>{
+    let x=0;while(x<panoW){const w=Math.min(28+r()*72,panoW-x),h=H*(v*r()+.05),top=H*base-h;
+      c.fillStyle=col;c.fillRect(x,top,w+1,H-top);
+      if(win){c.fillStyle='#ffd98a';for(let wy=top+8;wy<H*.78;wy+=14)for(let wx=x+6;wx<x+w-6;wx+=10)if(r()<.28)c.fillRect(wx,wy,4,6);}
+      x+=w;}
+  });
+  c.fillStyle='#120d1f';c.fillRect(0,H*.8,panoW,H*.2);
+  c.fillStyle='#2a2140';c.fillRect(0,H*.74,panoW,5);
+  for(let x=0;x<panoW;x+=64)c.fillRect(x,H*.74,4,H*.06);
+}
+function drawBrand(){
+  pano.width=panoW=2048;pano.height=H;const c=px;
+  c.fillStyle='#0b4f6c';c.fillRect(0,0,panoW,H);
+  c.fillStyle='rgba(255,255,255,.05)';for(let x=-H;x<panoW;x+=64){c.beginPath();c.moveTo(x,H);c.lineTo(x+H,0);c.lineTo(x+H+24,0);c.lineTo(x+24,H);c.fill();}
+  c.textAlign='center';
+  for(let row=0;row<5;row++){const y=110+row*120,o=row%2?256:0;
+    for(let x=o;x<panoW+256;x+=512){
+      c.fillStyle='#ff7a59';c.beginPath();c.arc(x-96,y-12,14,0,7);c.fill();
+      c.fillStyle='#fff';c.font=`800 32px ${F}`;c.fillText('NORTHWIND',x+12,y);}
+  }
+}
+function drawImg(img){
+  const w=Math.max(1,Math.ceil(img.width*H/img.height));panoW=Math.max(w,W);
+  pano.width=panoW;pano.height=H;for(let x=0;x<panoW;x+=w)px.drawImage(img,x,0,w,H);
+}
+function setBg(v){
+  st.bg=v;
+  if(v==='stage')drawStage();else if(v==='dusk')drawDusk();else if(v==='brand')drawBrand();else if(bgImg)drawImg(bgImg);
+  panoData=px.getImageData(0,0,panoW,H).data;
+}
+
+const people=[
+  {ph:0,dress:1,top:'#ff6b5a',legs:'#a86e50',arm:'#a86e50',skin:'#a86e50',hair:'#2a1a12',long:1},
+  {ph:Math.PI,top:'#25345a',legs:'#1b2234',arm:'#25345a',skin:'#f0c4a0',hair:'#d8b06a',tie:1}
+];
+function person(x,y,s,f,sd,p){
+  const c=sx,k=.6+.4*Math.abs(f),hw=36*s*k,h=330*s,hr=25*s,hy=-h*.86-hr*.8;
+  c.save();c.translate(x,y);c.lineJoin='round';
+  c.strokeStyle='rgba(90,215,120,.55)';c.lineWidth=2.4;
+  const part=(col,fn)=>{c.fillStyle=col;c.beginPath();fn();c.fill();c.stroke();};
+  if(p.long)part(p.hair,()=>c.roundRect(-hr*1.15,hy-hr*.4,hr*2.3,h*.22,hr*.9));
+  part(p.legs,()=>{c.roundRect(-hw*.62,-h*.5,hw*.5,h*.5,5);c.roundRect(hw*.12,-h*.5,hw*.5,h*.5,5);});
+  part('#141414',()=>{c.roundRect(-hw*.72,-10*s,hw*.62,10*s,4);c.roundRect(hw*.1,-10*s,hw*.62,10*s,4);});
+  part(p.arm,()=>{c.roundRect(-hw-11*s,-h*.79,12*s,h*.35,6*s);c.roundRect(hw-1*s,-h*.79,12*s,h*.35,6*s);});
+  part(p.skin,()=>{c.arc(-hw-5*s,-h*.43,6*s,0,7);c.moveTo(hw+11*s,-h*.43);c.arc(hw+5*s,-h*.43,6*s,0,7);});
+  if(p.dress)part(p.top,()=>{c.moveTo(-hw*.85,-h*.64);c.lineTo(hw*.85,-h*.64);c.lineTo(hw*1.45,-h*.2);c.lineTo(-hw*1.45,-h*.2);c.closePath();});
+  part(p.top,()=>c.roundRect(-hw,-h*.8,hw*2,h*(p.dress?.2:.33),[hw*.45,hw*.45,6,6]));
+  if(!p.dress&&f>0){
+    part('#f4f4f2',()=>{c.moveTo(-9*s*k+sd*4,-h*.8);c.lineTo(9*s*k+sd*4,-h*.8);c.lineTo(sd*4,-h*.64);c.closePath();});
+    if(st.tie)part('rgb(36,170,74)',()=>{const o=sd*4;c.moveTo(o-5*s,-h*.795);c.lineTo(o+5*s,-h*.795);c.lineTo(o+7*s,-h*.6);c.lineTo(o,-h*.55);c.lineTo(o-7*s,-h*.6);c.closePath();});
+  }
+  part(p.skin,()=>c.roundRect(-7*s,-h*.87,14*s,h*.08,4));
+  part(p.skin,()=>c.arc(0,hy,hr,0,7));
+  c.fillStyle=p.hair;c.beginPath();
+  if(f>.15){c.arc(sd*4*s,hy-hr*.15,hr*1.05,Math.PI*1.02,Math.PI*1.98);c.closePath();}else c.arc(0,hy-1,hr*1.06,0,7);
+  c.fill();c.stroke();
+  if(p.long){
+    const r=rnd(5);c.strokeStyle=p.hair;c.lineWidth=1.1;c.globalAlpha=.85;
+    for(let i=0;i<30;i++){const a=Math.PI*(.9+r()*1.2),x0=Math.cos(a)*hr*1.02,y0=hy+Math.sin(a)*hr*1.02,dx=Math.sign(x0||1)*(6+r()*14),wv=Math.sin(theta*3+i)*3;
+      c.beginPath();c.moveTo(x0,y0);c.quadraticCurveTo(x0+dx*.8+wv,y0+8,x0+dx+wv,y0+18+r()*40);c.stroke();}
+    c.globalAlpha=1;
+  }
+  if(f>.35){const fx=sd*9*s;c.fillStyle='#1b1b1b';c.beginPath();c.arc(fx-8*s,hy+2*s,2.3*s,0,7);c.moveTo(fx+10.3*s,hy+2*s);c.arc(fx+8*s,hy+2*s,2.3*s,0,7);c.fill();
+    c.strokeStyle='#5a2a20';c.lineWidth=2*s;c.beginPath();c.arc(fx,hy+8*s,8*s,.2*Math.PI,.8*Math.PI);c.stroke();}
+  c.restore();
+}
+function platform(cx,py,rx,ry){
+  const c=sx;
+  c.fillStyle='#16191c';c.beginPath();c.ellipse(cx,py+18,rx,ry,0,0,7);c.fill();c.fillRect(cx-rx,py,rx*2,18);
+  const g=c.createLinearGradient(0,py-ry,0,py+ry);g.addColorStop(0,'#4a5058');g.addColorStop(1,'#23272c');
+  c.fillStyle=g;c.beginPath();c.ellipse(cx,py,rx,ry,0,0,7);c.fill();c.strokeStyle='#8d949c';c.lineWidth=1.5;c.stroke();
+  for(let i=0;i<40;i++){const a=i/40*Math.PI*2+theta*2,sn=Math.sin(a);if(sn<0)continue;
+    c.fillStyle=`hsl(${190+((i*7+theta*40)%140)|0} 90% 62%)`;c.fillRect(cx+Math.cos(a)*rx-2,py+9+sn*ry-1.5,4,3);}
+}
+function scene(){
+  const c=sx,fl=H*.74,P=96,sh=((-theta*180)%P+P)%P;
+  c.fillStyle='rgb(0,177,64)';c.fillRect(0,0,W,H);
+  for(let x=sh-P;x<W;x+=P){const g=c.createLinearGradient(x,0,x+P,0);g.addColorStop(0,'rgba(0,0,0,.09)');g.addColorStop(.5,'rgba(255,255,255,.05)');g.addColorStop(1,'rgba(0,0,0,.09)');c.fillStyle=g;c.fillRect(x,0,P,fl);}
+  let g=c.createLinearGradient(0,fl,0,H);g.addColorStop(0,'rgba(0,0,0,.05)');g.addColorStop(1,'rgba(0,0,0,.14)');c.fillStyle=g;c.fillRect(0,fl,W,H-fl);
+  const cx=W/2,py=H*.83,prx=W*.43,pry=W*.1;
+  const ps=people.map(p=>{const a=p.ph-theta;return{p,x:cx+Math.sin(a)*W*.2,z:Math.cos(a),sd:-Math.sin(a)};});
+  if(st.light==='patchy'){
+    g=c.createLinearGradient(0,0,W*.7,0);g.addColorStop(0,'rgba(0,0,0,.62)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,W,H);
+    c.strokeStyle='rgba(0,0,0,.38)';c.lineWidth=7;
+    for(let i=0;i<4;i++){const x0=((i*130-theta*180)%(W+130)+W+130)%(W+130)-60;c.beginPath();c.moveTo(x0,10);c.bezierCurveTo(x0+40,160,x0-30,300,x0+20,fl);c.stroke();}
+    ps.forEach(q=>{const rg=c.createRadialGradient(q.x+44,H*.42,8,q.x+44,H*.42,120);rg.addColorStop(0,'rgba(0,0,0,.45)');rg.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=rg;c.fillRect(0,0,W,H);});
+  }else{
+    g=c.createRadialGradient(cx,H*.4,60,cx,H*.4,H*.7);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.1)');c.fillStyle=g;c.fillRect(0,0,W,H);
+  }
+  platform(cx,py,prx,pry);
+  ps.sort((a,b)=>a.z-b.z).forEach(q=>person(q.x,py+q.z*pry*.45,.95+.07*q.z,q.z,q.sd,q.p));
+}
+function videoFrame(){
+  const vw=video.videoWidth,vh=video.videoHeight,s=Math.max(W/vw,H/vh);
+  sx.fillStyle='#000';sx.fillRect(0,0,W,H);
+  sx.drawImage(video,(W-vw*s)/2,(H-vh*s)/2,vw*s,vh*s);
+}
+function key(){
+  const d=sx.getImageData(0,0,W,H).data,q=outImg.data,pd=panoData,pw=panoW;
+  const kr=st.key[0]/255,kg=st.key[1]/255,kb=st.key[2]/255;
+  const kCb=-.1687*kr-.3313*kg+.5*kb,kCr=.5*kr-.4187*kg-.0813*kb;
+  const sim=st.sim,sm=Math.max(st.smooth,.001),sp=st.spill,matte=st.view==='matte';
+  const off=st.pan?Math.round(((theta/(Math.PI*2))%1+1)%1*pw):Math.max(0,(pw-W)>>1);
+  for(let y=0;y<H;y++){const prow=y*pw;
+    for(let x=0;x<W;x++){
+      const i=(y*W+x)*4;let r=d[i],g=d[i+1],b=d[i+2];
+      const R=r/255,G=g/255,B=b/255,cb=-.1687*R-.3313*G+.5*B-kCb,cr=.5*R-.4187*G-.0813*B-kCr;
+      let a=(Math.sqrt(cb*cb+cr*cr)-sim)/sm;a=a<0?0:a>1?1:a;
+      if(matte){const v=a*255;q[i]=q[i+1]=q[i+2]=v;q[i+3]=255;continue;}
+      const m=r>b?r:b;if(g>m)g-=(g-m)*sp;
+      const j=(prow+(x+off)%pw)*4,ia=1-a;
+      q[i]=r*a+pd[j]*ia;q[i+1]=g*a+pd[j+1]*ia;q[i+2]=b*a+pd[j+2]*ia;q[i+3]=255;
+    }
+  }
+  ox.putImageData(outImg,0,0);
+}
+function overlay(){
+  const c=ox,g=c.createLinearGradient(0,H-110,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.7)');
+  c.fillStyle=g;c.fillRect(0,H-110,W,110);c.fillStyle='#fff';c.textAlign='center';
+  c.font=`800 22px ${F}`;c.fillText('NORTHWIND',W/2,H-44);c.font=`500 14px ${F}`;c.fillText('Expo 2027 · Booth 1142',W/2,H-22);
+}
+function frame(now){
+  const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+  if(st.playing)theta+=dt*st.speed;
+  if(video&&video.readyState>=2)videoFrame();else scene();
+  if(st.view==='raw')ox.drawImage(src,0,0);
+  else{const t0=performance.now();key();ms.push(performance.now()-t0);if(ms.length>30)ms.shift();}
+  if(st.view==='out'&&st.overlay)overlay();
+  rx.drawImage(src,0,0,180,320);
+  requestAnimationFrame(frame);
+}
+setInterval(()=>{if(ms.length)$('ms').textContent=(ms.reduce((a,b)=>a+b,0)/ms.length).toFixed(1)+' ms';},500);
+
+/* ---------- controls ---------- */
+const sliders=['sim','smooth','spill','speed'];
+function syncUI(){
+  sliders.forEach(k=>{$('s-'+k).value=st[k];$('o-'+k).textContent=k==='speed'?st[k].toFixed(2)+'×':st[k].toFixed(k==='spill'?2:3);});
+  $('sw').style.background=`rgb(${st.key.join(',')})`;
+  $('swl').textContent=st.key.join()===KEY0.join()?'Key colour: chroma green':'Key colour: picked from the raw camera';
+}
+sliders.forEach(k=>$('s-'+k).addEventListener('input',e=>{st[k]=+e.target.value;syncUI();}));
+document.querySelectorAll('.seg[data-g]').forEach(grp=>grp.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-v]');if(!b)return;const g=grp.dataset.g;
+  grp.querySelectorAll('button[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  if(g==='bg')setBg(b.dataset.v);else st[g]=b.dataset.v;
+}));
+$('c-tie').addEventListener('change',e=>st.tie=e.target.checked);
+$('c-pan').addEventListener('change',e=>st.pan=e.target.checked);
+$('c-ov').addEventListener('change',e=>st.overlay=e.target.checked);
+function setPlay(p){st.playing=p;$('play').textContent=p?'Pause':'Play';if(video){if(p)video.play().catch(()=>{});else video.pause();}}
+$('play').addEventListener('click',()=>setPlay(!st.playing));
+$('reset').addEventListener('click',()=>{Object.assign(st,DEF);st.key=KEY0.slice();syncUI();});
+raw.addEventListener('click',e=>{
+  const r=raw.getBoundingClientRect(),x=Math.min(W-1,Math.floor((e.clientX-r.left)/r.width*W)),y=Math.min(H-1,Math.floor((e.clientY-r.top)/r.height*H));
+  const d=sx.getImageData(x,y,1,1).data;st.key=[d[0],d[1],d[2]];syncUI();
+});
+$('clip').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  if(video)URL.revokeObjectURL(video.src);
+  video=document.createElement('video');video.muted=true;video.loop=true;video.playsInline=true;video.src=URL.createObjectURL(f);
+  if(st.playing)video.play().catch(()=>{});
+  $('srcl').textContent='Your clip: '+f.name;$('demo').hidden=false;
+});
+$('demo').addEventListener('click',()=>{if(video){video.pause();URL.revokeObjectURL(video.src);}video=null;$('srcl').textContent='Simulated booth camera';$('demo').hidden=true;$('clip').value='';});
+$('bgfile').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;const img=new Image();
+  img.onload=()=>{bgImg=img;document.querySelectorAll('[data-g=bg] button').forEach(x=>x.setAttribute('aria-pressed','false'));setBg('img');};
+  img.src=URL.createObjectURL(f);
+});
+
+syncUI();setPlay(st.playing);setBg('stage');
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(st.bg!=='img')setBg(st.bg);});
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
